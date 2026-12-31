@@ -27,6 +27,18 @@ namespace DScursor
         public const float Duration=2.85f,TurnDuration=.48f;
         public const float TurnStart=.32f,TurnInterval=1.30f;
         public float PreviewOffset;
+        // Smoothed hand targets. The pose instance lives across frames, so the
+        // arms can ease into a gesture and settle back instead of jumping when
+        // one reaction replaces another.
+        internal readonly float[] ArmX=new float[2],ArmY=new float[2],ArmVX=new float[2],ArmVY=new float[2],ArmTime=new float[2];
+        internal readonly bool[] ArmSet=new bool[2];
+        internal void CarryArms(Pose previous) {
+            for(int i=0;i<2;i++) {
+                ArmX[i]=previous.ArmX[i];ArmY[i]=previous.ArmY[i];
+                ArmVX[i]=previous.ArmVX[i];ArmVY[i]=previous.ArmVY[i];
+                ArmTime[i]=previous.ArmTime[i];ArmSet[i]=previous.ArmSet[i];
+            }
+        }
         float head,body,tail,lastSide;
         bool facingSet;
         public float HeadSide { get { return facingSet?head:Side; } }
@@ -68,6 +80,13 @@ namespace DScursor
             p.Stride=(float)(4*Math.PI*(elapsed-.10f)/TurnInterval);
             p.Wind=(float)Math.Sin(arc-.34)*.46f*blend;
             p.FinLift=.35f*p.Turn;
+        }
+        // The settings preview paints a fresh pose every frame. Carry the eased
+        // hands over from the previous paint so the preview moves like the desktop.
+        public static Pose Preview(Pose previous,int index,float elapsed,float time,int item) {
+            var p=Preview(index,elapsed,time,item);
+            if(previous!=null) p.CarryArms(previous);
+            return p;
         }
         public static Pose Preview(int index,float elapsed,float time,int item) {
             var p=new Pose { Time=time, Item=item, Sit=.82f };

@@ -21,6 +21,7 @@ namespace DScursor
         readonly Stopwatch time=Stopwatch.StartNew();
         readonly ToolTip hints=new ToolTip { InitialDelay=550, ShowAlways=true, ReshowDelay=150 };
         float zoom=1,playTime=-10;
+        Pose previewPose;
         readonly ContextMenuStrip actions=new ContextMenuStrip { ShowImageMargin=false };
         Bitmap landscape;
         int preview;
@@ -117,7 +118,8 @@ namespace DScursor
             float elapsed=t-playTime;
             float progress=Math.Max(0,Math.Min(1,elapsed/.65f));
             float lift=(float)Math.Sin(Math.PI*progress);
-            var pose=Pose.Preview(preview,elapsed,t,prefs.Toy);
+            var pose=Pose.Preview(previewPose,preview,elapsed,t,prefs.Toy);
+            previewPose=pose;
             if(paused()) { pose=new Pose{ Lie=1,Sleep=1,Sit=1 }; lift=0; }
             if(SceneBounds().Contains(e.ClipRectangle)) {
                 e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
