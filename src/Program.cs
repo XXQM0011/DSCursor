@@ -11,8 +11,8 @@ using Timer=System.Windows.Forms.Timer;
 [assembly: AssemblyTitle("DScursor")]
 [assembly: AssemblyProduct("DScursor")]
 [assembly: AssemblyDescription("一只抱着饭盆追鼠标的大肥鱼")]
-[assembly: AssemblyVersion("2.0.2.0")]
-[assembly: AssemblyFileVersion("2.0.2.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
 
 namespace DScursor
 {
@@ -150,12 +150,11 @@ namespace DScursor
             activity.DropDownItems.Add(Item("定点停留，选择位置…",PanelArt.Mode+1));
             activity.DropDownItems.Add(Item("自由活动",PanelArt.Mode+2));
             menu.Items.Add(activity);
-            var coats=new ToolStripMenuItem("配色"); var sizes=new ToolStripMenuItem("大小");
+            var sizes=new ToolStripMenuItem("大小");
             var toys=new ToolStripMenuItem("道具");
-            for(int i=0;i<WhalePet.Coats.Length;i++) coats.DropDownItems.Add(Item(WhalePet.Coats[i],PanelArt.Coat+i));
             for(int i=0;i<Preferences.Sizes.Length;i++) sizes.DropDownItems.Add(Item(Preferences.Sizes[i],PanelArt.Size+i));
             for(int i=0;i<ToyArt.Count;i++) toys.DropDownItems.Add(Item(ToyArt.Name(i),PanelArt.Toy+i));
-            menu.Items.Add(coats); menu.Items.Add(sizes); menu.Items.Add(toys);
+            menu.Items.Add(sizes); menu.Items.Add(toys);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Item("红点光标",PanelArt.Laser));
             menu.Items.Add(Item("省电模式",PanelArt.Economy));
@@ -166,8 +165,8 @@ namespace DScursor
             menu.Closed+=delegate { inMenu=false; };
         }
         void UpdateMenu() {
-            for(int i=PanelArt.Coat;i<PanelArt.Laser;i++) choices[i].Checked=
-                i==prefs.Coat+PanelArt.Coat || i==prefs.Size+PanelArt.Size || i==prefs.Toy+PanelArt.Toy;
+            for(int i=PanelArt.Size;i<PanelArt.Laser;i++) choices[i].Checked=
+                i==prefs.Size+PanelArt.Size || i==prefs.Toy+PanelArt.Toy;
             for(int k=0;k<3;k++) choices[PanelArt.Mode+k].Checked=prefs.Mode==k;
             choices[PanelArt.Laser].Enabled=prefs.Following;
             choices[PanelArt.Laser].Checked=prefs.Following && prefs.Laser; choices[PanelArt.Economy].Checked=prefs.Economy;
@@ -198,7 +197,6 @@ namespace DScursor
                     prefs.Size=id-PanelArt.Size;
                     if(!prefs.Following && !paused) SetDetachedArea();
                 }
-                else if(id>=PanelArt.Coat) prefs.Coat=id-PanelArt.Coat;
                 Save();
             }
             panel.Invalidate();
@@ -344,7 +342,7 @@ namespace DScursor
             motion.Pet.Item=prefs.Toy;
             // The layer moves in pixels. Keep subpixel motion inside the vector drawing.
             int px=(int)Math.Round(motion.X), py=(int)Math.Round(motion.Y);
-            new WhalePet(g,prefs.Coat).Draw(motion.Pet,radius+(motion.X-px),ground+(motion.Y-py),s);
+            new WhalePet(g).Draw(motion.Pet,radius+(motion.X-px),ground+(motion.Y-py),s);
             pet.Present(px-radius,py-ground,255);
             if(motion.Opacity>0) {
                 float size=37*motion.ToyScale;

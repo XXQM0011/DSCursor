@@ -10,7 +10,7 @@ namespace DScursor
         public float X,Y,ToyX,ToyY,Angle,Opacity;
         public bool Held { get; private set; }
         public bool Busy { get { return Held || Opacity>0 || idle<1.2f || roll>0 || Pet.Walk>.04f || shake>0 ||
-            meal>0 || helmet>0 || hug>0 || scowl>0 || wink>0; } }
+            meal>0 || helmet>0 || hug>0 || scowl>0 || wink>0 || Pet.BusySpin>0 || Pet.SpinAngle!=0; } }
         public bool Sleeping { get { return Pet.Sleep>.98f; } }
         float vx,vy,idle,spin,roll,shake,calm,heart,drop,vtx,vty,flight,turn=1,slip;
         int reversals,clicks;
@@ -18,8 +18,9 @@ namespace DScursor
         float stretch,wave,crossing,crossOffset;
         const float CrossingDuration=.30f;
         double time,quiet;
-        float startled,turning,panic,shy,petCooldown,error,writing,contextAge,spinRemaining;
-        float keyHold,workTime,puff;
+        float startled,turning,panic,shy,petCooldown,error,writing,contextAge,spinRemaining,spinSpeed;
+        bool returningFromSpin;
+        float keyHold,workTime,spray;
         int burst,kind;
         bool fault,petting;
         public void Context(int cursorKind,float typing,bool failure) {
@@ -107,18 +108,18 @@ namespace DScursor
             if(clickAge>.31f) burst=0;
             ++burst;
             if(burst>=6 || panic>1.8f) {
-                puff=Math.Min(puff,.26f);
+                spray=Math.Min(spray,.26f);
                 panic=3.2f; clicks=0; heart=0; clickAge=0;
                 if(id==0x201) {down=true;origin=pt;}
                 return;
             }
             panic=0;
             if(burst>=4) {
-                puff=.82f; heart=0; clicks=0; clickAge=0;
+                spray=.82f; heart=0; clicks=0; clickAge=0;
                 if(id==0x201) {down=true;origin=pt;}
                 return;
             }
-            puff=0;
+            spray=0;
             if(id==0x201) meal=1.78f;
             if(id==0x204) {
                 if(shift) scowl=1.18f;
@@ -141,7 +142,7 @@ namespace DScursor
         void Toy(Point pt,Rectangle bounds,float dt,float scale)
         {
             if(down && !Held && Length(pt.X-origin.X,pt.Y-origin.Y)>=3) {
-                meal=wink=scowl=helmet=hug=panic=shy=puff=0;
+                meal=wink=scowl=helmet=hug=panic=shy=spray=0;
                 Held=true; ToyX=pt.X; ToyY=pt.Y; Angle=0; vtx=vty=0; heart=roll=slip=0;
             }
             if(Held) {
@@ -322,10 +323,40 @@ namespace DScursor
             Pet.Stretch=Pulse(stretch/1.1f);
             Pet.Wave=Pulse(wave/1.55f)*(1-Pet.Walk)*(1-Pet.Stretch);
         }
+        bool UpdateSpin(float dt,bool clear,bool loading) {
+            if(!clear) {
+                spinRemaining=0;
+                returningFromSpin=Pet.SpinAngle!=0;
+            } else if(loading) spinRemaining=.42f;
+            spinRemaining=Math.Max(0,spinRemaining-dt);
+            bool powered=spinRemaining>0;
+            if(returningFromSpin) {
+                // Drag and click reactions take the shorter arc home. The
+                // transition lasts at most a quarter second, even from behind.
+                float a=Pet.SpinAngle>180?Pet.SpinAngle-360:Pet.SpinAngle;
+                a-=Limit(a,-720*dt,720*dt);
+                Pet.SpinAngle=a<0?360+a:a;
+                returningFromSpin=a!=0;
+                spinSpeed=0;
+            } else if(powered || Pet.SpinAngle>0) {
+                // A disappearing wait cursor still completes the revolution.
+                // Ramp into full speed and brake over the final 27 degrees.
+                spinSpeed=Math.Min(360,spinSpeed+2400*dt);
+                if(!powered) spinSpeed=Math.Min(spinSpeed,(float)Math.Sqrt(4800*(360-Pet.SpinAngle)));
+                Pet.SpinAngle+=dt*spinSpeed;
+                if(Pet.SpinAngle>=360) {
+                    Pet.SpinAngle=powered?Pet.SpinAngle-360:0;
+                    if(!powered) spinSpeed=0;
+                }
+            } else spinSpeed=0;
+            bool spinning=powered || (Pet.SpinAngle>0 && !returningFromSpin);
+            Pet.BusySpin=Limit(Pet.BusySpin+(spinning?1:-1)*dt*4.6f,0,1);
+            return spinning;
+        }
         void Reactions(float dt) {
             error=Math.Max(0,error-dt); panic=Math.Max(0,panic-dt);
             startled=Math.Max(0,startled-dt); shy=Math.Max(0,shy-dt); petCooldown=Math.Max(0,petCooldown-dt);
-            puff=Math.Max(0,puff-dt);
+            spray=Math.Max(0,spray-dt);
             // A navigation click or focus change frequently starts a very short
             // wait cursor. Make room before the ordinary meal animation is done.
             bool loading=kind==3 && contextAge>=.04f;
@@ -334,22 +365,13 @@ namespace DScursor
             Pet.Startle=Pulse(startled/.92f);
             Pet.Oops=Fade(Pet.Oops,error>0 && !Held?1:0,dt,16);
             Pet.Shrug=Fade(Pet.Shrug,error>.08f && error<1.05f && !Held?1:0,dt,15);
-            Pet.Puff=Fade(Pet.Puff,puff>0 && !Held && error<=0?1:0,dt,20);
+            Pet.Spray=Fade(Pet.Spray,spray>0 && !Held && error<=0?1:0,dt,20);
             Pet.Surrender=Fade(Pet.Surrender,panic>1.8f?1:0,dt,19);
             Pet.Peek=Fade(Pet.Peek,panic>0 && panic<=1.8f?1:0,dt,12);
-            clear=clear && panic<=0 && error<=0 && startled<=0 && puff<=0;
+            clear=clear && panic<=0 && error<=0 && startled<=0 && spray<=0;
             bool alert=idle<IdleTiming.LookAround;
             bool attention=clear && contextAge>.08f && alert;
-            if(clear && loading && (alert || contextAge<.8f)) spinRemaining=.42f;
-            spinRemaining=Math.Max(0,spinRemaining-dt);
-            bool spinning=clear && spinRemaining>0;
-            // Finish the current revolution when the loading cursor disappears.
-            if(spinning || (Pet.SpinAngle>0 && clear)) {
-                Pet.SpinAngle+=dt*540;
-                if(Pet.SpinAngle>=360) Pet.SpinAngle=spinning?Pet.SpinAngle-360:0;
-            } else Pet.SpinAngle=0;
-            Pet.BusySpin=Fade(Pet.BusySpin,spinning || Pet.SpinAngle>0?1:0,dt,15);
-            spinning=spinning || Pet.SpinAngle>0;
+            bool spinning=UpdateSpin(dt,clear,loading && (alert || contextAge<.8f));
             bool working=clear && !spinning && keyHold>0;
             workTime=working?(workTime+dt)%6.6f:0;
             Pet.Working=Fade(Pet.Working,working?1:0,dt,18);
@@ -363,11 +385,13 @@ namespace DScursor
             bool asleep=idle>=IdleTiming.Sleep;
             bool dozing=idle>=IdleTiming.Doze && !asleep;
             Pet.Wonder=Fade(Pet.Wonder,looking?1:0,dt,7);
+            Pet.Think=Fade(Pet.Think,clear && looking && idle>=18 && idle<22?1:0,dt,7);
+            Pet.Bow=Fade(Pet.Bow,clear && looking && idle>=24 && idle<25.5f?1:0,dt,5);
             Pet.Doze=Fade(Pet.Doze,dozing?1:0,dt,7);
             Pet.Bubble=Fade(Pet.Bubble,dozing || panic>1.8f?1:0,dt,10);
             float seated=looking?0:Ease((idle-2.65f)/.55f);
             if(working) seated=1;
-            if(puff>0 || spinning || bashful || (hint && (kind==1 || kind==2))) seated=0;
+            if(spray>0 || spinning || bashful || (hint && (kind==1 || kind==2))) seated=0;
             Pet.Rest=Fade(Pet.Rest,idle>9?1:0,dt,6);
             Pet.Sit=Fade(Pet.Sit,seated,dt,14);
             Pet.Lie=Fade(Pet.Lie,asleep?1:0,dt,8);

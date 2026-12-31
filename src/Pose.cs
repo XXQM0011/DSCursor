@@ -15,16 +15,16 @@ namespace DScursor
         public float? ReachSide;
         public float Wind,FinLift,Pitch,Brake,LookX,Trail,Glide;
         public const float Cycle=6.2831853f;
-        public float Rest,SpinAngle,Counting,Shrug,Puff;
+        public float Rest,SpinAngle,Counting,Shrug,Spray;
         public float Meal,Scowl,Wink,WinkPhase,Helmet,Hug,Yawn,Stretch,Wave;
-        public float Peek,Curious,Pencil,Working,Surrender,Shy,Oops,BusySpin,Doze,Startle,Wonder,Turn,Bubble;
+        public float Peek,Curious,Pencil,Working,Surrender,Shy,Oops,BusySpin,Doze,Startle,Wonder,Turn,Bubble,Think,Bow;
         public static readonly string[] Titles={
             "使用道具","转身回望","好奇探头","举笔速记","打字加油","忙碌转圈","捂脸偷笑",
             "连点求饶","铁盆偷看","委屈举叉",IdleTiming.LookAround+" 秒 · 张望",
             IdleTiming.Doze+" 秒 · 打盹",IdleTiming.Sleep+" 秒 · 趴睡",
             "睡梦惊醒","抱尾巴","顶铁盆","鼓脸","打哈欠","伸懒腰","挥手","翻跟头",
-            "河豚炸毛","拨小算盘","无奈摊手","踏浪小跑","比心眨眼"};
-        public const float Duration=2.85f,TurnDuration=.36f;
+            "鲸鱼喷水","拨小算盘","无奈摊手","踏浪小跑","比心眨眼","托腮思考","提裙鞠躬"};
+        public const float Duration=2.85f,TurnDuration=.48f;
         public const float TurnStart=.32f,TurnInterval=1.30f;
         public float PreviewOffset;
         float head,body,tail,lastSide;
@@ -64,7 +64,7 @@ namespace DScursor
             // Transfer weight as the body catches the gaze at each end of the path.
             double arc=Math.PI*(elapsed-TurnStart-.5f*TurnDuration-.04f)/TurnInterval;
             p.PreviewOffset=(27*(float)Math.Cos(arc)-17)*blend;
-            p.Walk=(.26f+.42f*(float)Math.Abs(Math.Sin(arc)))*blend;
+            p.Walk=(.92f-.57f*p.Turn)*blend;
             p.Stride=(float)(4*Math.PI*(elapsed-.10f)/TurnInterval);
             p.Wind=(float)Math.Sin(arc-.34)*.46f*blend;
             p.FinLift=.35f*p.Turn;
@@ -80,7 +80,7 @@ namespace DScursor
                 case 2: p.Curious=k;break;
                 case 3: p.Pencil=k;break;
                 case 4: p.Working=k;p.Sit+=k;break;
-                case 5: p.BusySpin=k;p.SpinAngle=1080*Ink.Smooth(elapsed/Duration)%360;break;
+                case 5: p.BusySpin=k;p.SpinAngle=720*Ink.Smooth(elapsed/Duration)%360;break;
                 case 6: p.Shy=k;break;
                 case 7: p.Surrender=p.Bubble=k;break;
                 case 8: p.Peek=k;break;
@@ -99,9 +99,11 @@ namespace DScursor
                 case 18: p.Stretch=k;break;
                 case 19: p.Wave=k;break;
                 case 20: p.Roll=720*Ink.Smooth(elapsed/Duration)%360;break;
-                case 21: p.Puff=k;break;
+                case 21: p.Spray=k;break;
                 case 22: p.Working=p.Counting=k;p.Sit+=k;break;
                 case 23: p.Oops=p.Shrug=k;break;
+                case 26: p.Think=k;break;
+                case 27: p.Bow=k*Ink.Smooth(elapsed/.91f)*Ink.Smooth((Duration-elapsed)/1.1f);break;
                 case 25:
                     p.Wink=k; p.WinkPhase=elapsed/Duration; break;
                 case 24:

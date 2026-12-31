@@ -8,8 +8,8 @@ namespace DScursor
         void FingerHeart(float amount,float phase,float x,float y) {
             float k=Smooth(amount),beat=Sin(phase*4*Math.PI);
             float px=Mix(20,x+20,k),py=Mix(-20,y+24+1.7f*beat,k);
-            Sleeve(-14,-30,-20+11*k,-20-6*k,-5);
-            Sleeve(14,-30,px,py,7);
+            Arm(-1,-20+11*k,-20-6*k,-5);
+            Arm(1,px,py,7);
             // A thumb and index finger cross as the little heart lifts off.
             if(k<.02f) return;
             var wrist=g.Save();g.TranslateTransform(px,py);g.RotateTransform(9*k);g.ScaleTransform(k,k);
@@ -80,9 +80,9 @@ namespace DScursor
             Fill(Box(-4.5f,-38,9,4,.7f),C(0xBCD8F1),outline,1.35f);
             Line(M(-1.6f,-31).L(-1.6f,-10),C(0xFFF8A1),1.5f);
             g.Restore(book);
-            Sleeve(-14,-30,5-20*size,y+3,-9);
+            Arm(-1,5-20*size,y+3,-9);
             float a=angle*(float)Math.PI/180;
-            Sleeve(14,-30,5+size*(px+19*Sin(a)),y+size*(py-19*Cos(a))+2,10);
+            Arm(1,5+size*(px+19*Sin(a)),y+size*(py-19*Cos(a))+2,10);
         }
 
         // The pole pivots about the palm. A wave travels from the pole to the loose edge.
@@ -107,7 +107,7 @@ namespace DScursor
                     .L(-4,2).L(-8,-2).L(-2.5f,-3).Z(),C(0xFFF16C),C(0xB74529),1.15f);
             }
             g.Restore(pole);
-            Sleeve(14,-29,x,y,5);
+            Arm(1,x,y,5);
         }
 
         void Working(float k,float t) {
@@ -125,17 +125,17 @@ namespace DScursor
             Fill(Box(-8,-11,16,5,1.7f),C(0x6C4551),outline,1.45f);
             Fill(Box(-9.5f,-9,19,3.3f,1),C(0xA96D51),outline,1.45f);
             g.Restore(mug);
-            Sleeve(-14,-29,x-8,y+1,-7);
+            Arm(-1,x-8,y+1,-7);
         }
 
         void Surrender(float k,float t) {
-            Sleeve(-14,-30,-19+12*k,-20-k*(9+1.7f*Sin(t*6)),-7);
+            Arm(-1,-19+12*k,-20-k*(9+1.7f*Sin(t*6)),-7);
             WaveFlag(k,t,true);
         }
 
         void Oops(float k,float t) {
             float shake=Sin(t*12), x=29+4*k, y=-20-6*k+1.5f*Cos(t*6);
-            Sleeve(-14,-30,-18+11*k,-18-10*k,-8);
+            Arm(-1,-18+11*k,-18-10*k,-8);
             var sign=g.Save();g.TranslateTransform(x,y);g.RotateTransform(26+shake*4);
             Line(M(0,7).L(0,-22),outline,5);Line(M(0,7).L(0,-22),gold,2.4f);
             g.TranslateTransform(0,-29);g.RotateTransform(-26);
@@ -143,13 +143,13 @@ namespace DScursor
             Oval(0,0,13,13,flour,C(0xCE3D52),1.15f);
             for(int i=-1;i<=1;i+=2) Line(M(i*6,-6).L(-i*6,6),C(0xEC3F53),5);
             g.Restore(sign);
-            Sleeve(14,-30,x,y,4);
+            Arm(1,x,y,4);
         }
 
         void Shrug(float k,float t) {
             for(int i=-1;i<=1;i+=2) {
-                float x=18+19*k,y=-20-(13+2.5f*Sin(t*7+i))*k;
-                Sleeve(i*14,-30,i*x,y,i*7);
+                float x=18+12*k,y=-24-(18+2.5f*Sin(t*7+i))*k;
+                Arm(i,i*x,y,i*7);
                 var hand=g.Save();g.TranslateTransform(x*i,y);g.ScaleTransform(i,1);
                 Fill(M(-2,-2).C(-5,-5,-2,-7,.5f,-4).L(5,-5).C(9,-6,10,-3,7,-1)
                     .C(5,1,2,3,-1,2).Z(),skin,outline,1.4f);
@@ -165,35 +165,28 @@ namespace DScursor
             }
             g.Restore(s);
         }
-        void Puffer(float k,float t) {
-            var s=g.Save();g.TranslateTransform(0,-45);float air=k*(1+.033f*Sin(t*23));
-            g.ScaleTransform(.57f+.5f*air,.78f+.19f*air);
-            for(int i=0;i<14;i++) {
-                var spike=g.Save();g.RotateTransform(360*i/14f+3*Sin(11*t));
-                float n=43+4*air+1.5f*Sin(t*17+i);
-                Grad(M(-7,-35).L(0,-n).L(7,-35).Z(),gold,ribbon,outline,1.7f);
-                g.Restore(spike);
-            }
-            Oval(0,0,41,40,hair,outline,2.1f);
-            Oval(0,13,32,24,flour,shadow,1.5f);
+        void WhaleSpray(float k,float t) {
+            float pulse=.5f+.5f*Sin(t*7),amount=Smooth(k);
+            // A soft fountain arcs from the crown. The whale keeps her own
+            // silhouette, with hands folded on her apron and no inflation.
             for(int i=-1;i<=1;i+=2) {
-                var fin=g.Save();g.ScaleTransform(i,1);g.TranslateTransform(34,8);g.RotateTransform(12*Sin(17*t));
-                Grad(M(-4,-7).C(5,-8,11,-12,17,-10).C(16,-7,16,-6,14,-3)
-                    .L(18,-2).C(14,9,4,10,-4,7).Z(),tip,hair,outline,1.8f);
-                Line(M(2,0).L(12,-5),ion,1.3f);Line(M(3,4).L(12,1),ion,1.3f);
-                g.Restore(fin);
-                Oval(i*34,-10,2,2,ion);Oval(i*36,-5,1.3f,1.3f,flour);
-                Sleeve(i*23,7,i*16,14+2*Sin(20*t),i*8);
+                float spread=amount*(8+4*pulse),top=-114-6*pulse;
+                Line(M(0,-101).C(i*2,-111,i*(spread-2),top-4,i*spread,top),A((int)(190*amount),0xE9FBFF),3.6f);
+                Line(M(0,-101).C(i*2,-111,i*(spread-2),top-4,i*spread,top),A((int)(235*amount),0x6BCDEA),1.6f);
+                for(int j=0;j<3;j++) {
+                    float age=(t*1.4f+j/3f)%1;
+                    float x=i*(7+age*11)*amount,y=top-4+age*age*13;
+                    float r=(1.1f+.7f*(1-age))*amount;
+                    Oval(x,y,r,r*1.3f,A((int)(210*(1-age)*amount),0x7BD9F4),A((int)(220*amount),0xF4FEFF),.6f);
+                }
             }
-            Tie(0,14,1.55f,0,ribbon,deep,true);
-            g.Restore(s);
+            for(int i=-1;i<=1;i+=2) Arm(i,i*7,-22+Sin(t*5)*.5f,i*5);
         }
-        void Shy(float k,float t) {
+        void Shy(float k,float t,float hx,float hy) {
             for(int i=-1;i<=1;i+=2) {
                 float flutter=Sin(t*8+i*.45f);
-                float x=i*19+k*(4-i*(4+flutter)), y=-20-k*(21+flutter);
-                if(k>.1f) Oval(5+i*15,-43.5f,6,3,A((int)(125*k),0xFF6B86));
-                Sleeve(i*14,-30,x,y,i*7);
+                float x=Mix(i*19,hx+i*(7+flutter),k),y=Mix(-23,hy+12+flutter,k);
+                Arm(i,x,y,i*7);
             }
         }
 

@@ -76,7 +76,7 @@ namespace DScursor
                 g.FillEllipse(fill,radius-w,ground-h,2*w,2*h);
                 g.DrawEllipse(edge,radius-w,ground-h,2*w,2*h);
             }
-            new WhalePet(g,prefs.Coat).Draw(pose,radius,ground,s);
+            new WhalePet(g).Draw(pose,radius,ground,s);
             fish.Present(foot.X-radius,foot.Y-ground,255);
 
             float zoom=Math.Min(dpi,Math.Max(1,area.Width)/(float)HintArt.Width);

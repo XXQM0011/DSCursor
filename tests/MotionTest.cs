@@ -59,8 +59,8 @@ namespace DScursor
                     Check((m.Pet.Side - before) * direction >= -.001f, "turn without reversing");
                     Check((target.X - m.X) * direction > 55, "do not chase the old side across a stopped pointer");
                     float elapsed = (i + 1) * Dt;
-                    if (elapsed < .34f) Check(m.Pet.Turn > 0, "do not snap to the end of a turn");
-                    if (elapsed >= .38f) Check(m.Pet.Turn == 0, "complete the turn on time");
+                    if (elapsed < .46f) Check(m.Pet.Turn > 0, "do not snap to the end of a turn");
+                    if (elapsed >= .50f) Check(m.Pet.Turn == 0, "complete the turn on time");
                     if (Math.Abs(m.Pet.Side) < .35f && m.Pet.Turn > .8f) {
                         midway = true;
                         Check((m.Pet.Side - m.Pet.HeadSide) * direction > 0 &&
@@ -164,6 +164,16 @@ namespace DScursor
             Check(m.Pet.Wonder > 0, "start looking around at 15 seconds");
             until(16);
             Check(m.Pet.Wonder > .95f && m.Pet.Sit < .05f && m.Pet.Doze == 0, "look around standing up");
+            until(18 - Dt);
+            Check(m.Pet.Think == 0 && m.Pet.Bow == 0, "no early gesture");
+            until(19);
+            Check(m.Pet.Think > .98f && m.Pet.Bow == 0 && m.Pet.Sit < .05f, "think with hand on chin");
+            until(23);
+            Check(m.Pet.Think < .01f && m.Pet.Bow == 0, "release hand before bow");
+            until(25);
+            Check(m.Pet.Bow > .98f && m.Pet.Think < .01f, "curtsy while standing");
+            until(27);
+            Check(m.Pet.Bow < .01f && m.Pet.Wonder > .95f, "resume looking after bow");
             until(29);
             Check(m.Pet.Yawn > .85f && m.Pet.Wonder > .95f && m.Pet.Doze == 0, "yawn before dozing");
             until(30 - Dt);
@@ -188,6 +198,17 @@ namespace DScursor
             Advance(m, .8f, moved);
             Check(m.Pet.Sleep < .01f && m.Pet.Lie < .01f && m.Pet.Sit < .01f &&
                 m.Pet.Startle == 0, "recover after waking");
+        }
+
+        static void InterruptGestures()
+        {
+            foreach (int when in new[] {19, 25}) {
+                var m = new Motion();
+                Advance(m, when, Center);
+                Advance(m, 1, new Point(Center.X+115,Center.Y));
+                Check(m.Pet.Think < .01f && m.Pet.Bow < .01f && m.Pet.Wonder < .01f,
+                    "mouse movement cancels idle gestures");
+            }
         }
 
         static void SleepEdge()
@@ -311,7 +332,7 @@ namespace DScursor
                     Advance(m, .25f, Center);
                     Check(m.Pet.Wink == 0 && m.Pet.Scowl == 0, "repeated clicks suppress both right-click poses");
                     if (n == 3) Check(m.Pet.Hug > .9f && m.Pet.Affection > .9f, "mixed right clicks count toward a hug");
-                    if (n == 5) Check(m.Pet.Puff > .95f && m.Pet.Hug == 0, "right-click burst puffs");
+                    if (n == 5) Check(m.Pet.Spray > .95f && m.Pet.Hug == 0, "right-click burst spouts");
                     if (n == 6) Check(m.Pet.Surrender > .95f && m.Pet.Affection == 0, "right-click burst surrenders");
                 }
             }
@@ -342,7 +363,7 @@ namespace DScursor
                 m.Input(Left, Center, 0);
                 m.Input(Up, Center, 0);
                 Advance(m, .12f, Center);
-                if (i==5) Check(m.Pet.Puff>.95f && m.Pet.Hug==0, "puff at five clicks");
+                if (i==5) Check(m.Pet.Spray>.95f && m.Pet.Hug==0, "spray at five clicks");
                 if (i < 6) Check(m.Pet.Surrender == 0, "fewer than six clicks");
             }
             Advance(m, .25f, Center);
@@ -355,6 +376,27 @@ namespace DScursor
             m.Input(Right, Center, 0);
             Advance(m, .25f, Center);
             Check(m.Pet.Wink > .95f && m.Pet.Scowl == 0 && m.Pet.Surrender < .01f, "ordinary clicks work again");
+        }
+
+        static void InterruptSpin()
+        {
+            // Interrupt from either side and while facing away. Include the
+            // very first input sample as well as any wrap through zero.
+            foreach (float t in new[] { .32f, .54f, .79f }) {
+                var m = new Motion();
+                m.Context(Wait, 0, false);
+                Advance(m, t, Center);
+                Check(m.Pet.SpinAngle > 30, "spin started before drag");
+                m.Input(Left, Center, 0);
+                Point target = new Point(Center.X + 80, Center.Y);
+                for (int i = 0; i < (int)Math.Ceiling(.6f * fps); ++i) {
+                    float before = m.Pet.SpinAngle;
+                    m.Step(Dt, target, MainScreen, 1, true);
+                    float d = Math.Abs(m.Pet.SpinAngle - before);
+                    Check(Math.Min(d, 360 - d) <= 725 * Dt, "drag snaps the spin to the front");
+                }
+                Check(m.Held && m.Pet.SpinAngle == 0 && m.Pet.BusySpin < .01f, "drag takes over a spin");
+            }
         }
 
         static void CursorHints()
@@ -604,9 +646,9 @@ namespace DScursor
         public static int Main()
         {
             var failures = new List<string>();
-            var checks = new Action[] { Follow, Turning, TurnStability, TurnPath, Idle, SleepEdge, SampleThreshold, Wake, Petting, Reactions,
+            var checks = new Action[] { Follow, Turning, TurnStability, TurnPath, Idle, InterruptGestures, SleepEdge, SampleThreshold, Wake, Petting, Reactions,
                 RightClickTiming, RightClickPriority, Props, Burst, SpacedClicks,
-                CursorHints, TypingAndErrors, PriorityAfterClick, DragPriority, DragButtons, Rolls, ThrowToy, MonitorChange, ShakeAndEdges };
+                CursorHints, InterruptSpin, TypingAndErrors, PriorityAfterClick, DragPriority, DragButtons, Rolls, ThrowToy, MonitorChange, ShakeAndEdges };
             int[] rates = { 15, 30, 60, 120, 144, 240, 480 };
             foreach (int rate in rates)
             {

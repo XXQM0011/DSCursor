@@ -35,7 +35,7 @@ try {
     $refs = @('/r:System.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
         "/r:$wpf\UIAutomationClient.dll","/r:$wpf\UIAutomationTypes.dll","/r:$wpf\WindowsBase.dll")
     & $compiler /nologo /langversion:5 /codepage:65001 /warnaserror @refs /main:DScursor.ModePointer /optimize+ `
-        "/out:$temp\Modes.exe" @code "$temp\Pointer.cs" "$temp\MouseFeed.cs" "$temp\Program.cs" "$PSScriptRoot\PointerTest.cs" "$PSScriptRoot\ModePointer.cs"
+        "/resource:$root\model\whale.png,DScursor.whale.png" "/out:$temp\Modes.exe" @code "$temp\Pointer.cs" "$temp\MouseFeed.cs" "$temp\Program.cs" "$PSScriptRoot\PointerTest.cs" "$PSScriptRoot\ModePointer.cs"
     if ($LASTEXITCODE) { throw 'Mode switch test build failed.' }
     & "$temp\Modes.exe"
     if ($LASTEXITCODE) { throw 'Mode switch test failed.' }

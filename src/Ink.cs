@@ -20,6 +20,8 @@ namespace DScursor
     internal class Ink
     {
         protected readonly Graphics g;
+        protected float opacity=1;
+        protected Color Visible(Color color) { return opacity>=.999f?color:Color.FromArgb((int)(color.A*opacity),color); }
         public Ink(Graphics canvas) { g=canvas; }
         public static Color C(int hex) { return Color.FromArgb(unchecked((int)0xff000000)|hex); }
         public static Color A(int alpha,int hex) { return Color.FromArgb(Math.Max(0,Math.Min(255,alpha)),C(hex)); }
@@ -30,24 +32,24 @@ namespace DScursor
         }
         protected void Fill(Shape s,Color color,Color edge=default(Color),float width=0)
         {
-            using(s) using(var b=new SolidBrush(color)) {
+            using(s) using(var b=new SolidBrush(Visible(color))) {
                 g.FillPath(b,s.Path);
-                if(width>0) using(var p=RoundPen(edge,width)) g.DrawPath(p,s.Path);
+                if(width>0) using(var p=RoundPen(Visible(edge),width)) g.DrawPath(p,s.Path);
             }
         }
         protected void Grad(Shape s,Color top,Color bottom,Color edge=default(Color),float width=0)
         {
             using(s) {
                 RectangleF rect=s.Path.GetBounds(); rect.Inflate(1,1);
-                using(var b=new LinearGradientBrush(rect,top,bottom,90f)) g.FillPath(b,s.Path);
-                if(width>0) using(var p=RoundPen(edge,width)) g.DrawPath(p,s.Path);
+                using(var b=new LinearGradientBrush(rect,Visible(top),Visible(bottom),90f)) g.FillPath(b,s.Path);
+                if(width>0) using(var p=RoundPen(Visible(edge),width)) g.DrawPath(p,s.Path);
             }
         }
         protected void Line(Shape s,Color color,float width)
-        { using(s) using(var p=RoundPen(color,width)) g.DrawPath(p,s.Path); }
+        { using(s) using(var p=RoundPen(Visible(color),width)) g.DrawPath(p,s.Path); }
         protected void Oval(float x,float y,float rx,float ry,Color color,Color edge=default(Color),float width=0)
         {
-            using(var b=new SolidBrush(color)) g.FillEllipse(b,x-rx,y-ry,rx*2,ry*2);
+            using(var b=new SolidBrush(Visible(color))) g.FillEllipse(b,x-rx,y-ry,rx*2,ry*2);
             if(width>0) using(var p=RoundPen(edge,width)) g.DrawEllipse(p,x-rx,y-ry,rx*2,ry*2);
         }
         protected static Shape Box(float x,float y,float w,float h,float r)

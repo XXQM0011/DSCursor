@@ -38,7 +38,7 @@ namespace DScursor
                 for (int i = 0; i <= frames; i++) {
                     long start = Stopwatch.GetTimestamp();
                     pose.Time = i / 60f; pose.Stride = pose.Time * 14.6f;
-                    new WhalePet(pet.Begin(206, 206), i % WhalePet.Coats.Length).Draw(pose, 103, 160, 1);
+                    new WhalePet(pet.Begin(206, 206)).Draw(pose, 103, 160, 1);
                     ToyArt.Draw(toy.Begin(86, 86), i % ToyArt.Count, 43, 43, 46, i * 6);
                     pet.Present(x + i, 0, 255); toy.Present(x + i + 250, 44, 197);
                     if (i != 0) {
@@ -62,19 +62,21 @@ namespace DScursor
             string file = Path.Combine(output, Guid.NewGuid().ToString("N") + ".txt");
             string current = file + ".current";
             try {
-                var pref = new Preferences { Coat = 2, Size = 0, Toy = 4, Mode = Preferences.Fixed, Anchor = new Point(-1600,275), Laser = false, Economy = true };
+                var pref = new Preferences { Size = 0, Toy = 4, Mode = Preferences.Fixed, Anchor = new Point(-1600,275), Laser = false, Economy = true };
                 Require(pref.Save(file), "save preferences");
                 pref.Toy = 5;
                 Require(pref.Save(file), "replace preferences");
                 var read = Preferences.Read(file);
-                Require(read.Coat == 2 && read.Size == 0 && read.Toy == 5 && read.Mode==Preferences.Fixed && read.Anchor==new Point(-1600,275) && !read.Laser && read.Economy,
+                Require(read.Size == 0 && read.Toy == 5 && read.Mode==Preferences.Fixed && read.Anchor==new Point(-1600,275) && !read.Laser && read.Economy,
                     "read preferences");
+                File.AppendAllText(file, "coat=2" + Environment.NewLine);
                 var migrated = Preferences.Read(current, file);
                 Require(migrated.Mode == Preferences.Fixed && migrated.Anchor == read.Anchor && !migrated.Laser && migrated.Economy &&
-                    migrated.Coat == read.Coat && migrated.Size == read.Size && migrated.Toy == read.Toy, "import previous preferences");
+                    migrated.Size == read.Size && migrated.Toy == read.Toy, "import previous preferences");
                 migrated.Mode = Preferences.Free;
                 Require(migrated.Save(current) && Preferences.Read(current, file).Mode == Preferences.Free &&
                     Preferences.Read(file).Mode == Preferences.Fixed, "prefer current settings and preserve previous settings");
+                Require(!File.ReadAllText(current).Contains("coat="), "omit obsolete setting on save");
             }
             finally {
                 File.Delete(file); File.Delete(file + ".new");

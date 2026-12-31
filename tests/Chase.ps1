@@ -17,7 +17,7 @@ if (!(Test-Path -LiteralPath $compiler)) {
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
 }
 $wpf = Join-Path (Split-Path -Parent $compiler) 'WPF'
-$common = @('/nologo','/optimize+','/langversion:5','/codepage:65001','/warnaserror',
+$common = @('/nologo','/resource:model\whale.png,DScursor.whale.png','/optimize+','/langversion:5','/codepage:65001','/warnaserror',
     '/r:System.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
     "/r:$wpf\UIAutomationClient.dll","/r:$wpf\UIAutomationTypes.dll","/r:$wpf\WindowsBase.dll")
 Push-Location $root

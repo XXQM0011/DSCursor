@@ -8,7 +8,7 @@ namespace DScursor
     internal sealed class PanelArt : Ink
     {
         public const int Width=480,Height=694;
-        public const int Scene=0,Close=1,Pause=2,Coat=3,Size=6,Toy=9,Laser=15,Economy=16,Exit=17,Actions=18,Mode=19,Count=22;
+        public const int Scene=0,Close=1,Pause=2,Size=3,Toy=6,Laser=12,Economy=13,Exit=14,Actions=15,Mode=16,Count=19;
         static readonly string[] Modes={"跟随光标","定点停留","自由活动"};
         readonly Color dark=C(0x18375B),muted=C(0x526C81),accent=C(0x056792),line=C(0xD6E4EA),
             active=C(0x109CC6),ice=C(0xE1F7FC),paper=C(0xFFFCF6),teal=C(0x08776E);
@@ -22,8 +22,7 @@ namespace DScursor
             if(id==Scene) return new Rectangle(24,65,432,176);
             if(id==Close) return new Rectangle(423,15,34,34);
             if(id>=Mode && id<Count) return new Rectangle(24+147*(id-Mode),285,138,43);
-            if(id>=Coat && id<Size) return new Rectangle(24+80*(id-Coat),373,74,43);
-            if(id>=Size && id<Toy) return new Rectangle(288+56*(id-Size),373,54,43);
+            if(id>=Size && id<Toy) return new Rectangle(24+147*(id-Size),373,138,43);
             if(id>=Toy && id<Laser) return new Rectangle(24+73*(id-Toy),462,67,66);
             if(id==Laser) return new Rectangle(24,550,204,50);
             if(id==Economy) return new Rectangle(252,550,204,50);
@@ -117,7 +116,7 @@ namespace DScursor
             using(var frame=Box(0,0,432,176,19)) g.SetClip(frame.Path,CombineMode.Intersect);
             new Seaside(g).Draw(fish.Time,landscape);
             float size=.75f+.32f*prefs.Scale;
-            new WhalePet(g,prefs.Coat).Draw(fish,196+fish.PreviewOffset,149,size);
+            new WhalePet(g).Draw(fish,196+fish.PreviewOffset,149,size);
             float x=311+6*Sin(angle*Math.PI/180);
             using(var b=new SolidBrush(A(48,0x994F2C))) g.FillEllipse(b,x-18,145,36,6);
             ToyArt.Draw(g,prefs.Toy,x,130-bounce,42,angle);
@@ -143,15 +142,14 @@ namespace DScursor
             Line(M(434,26).L(446,38),muted,1.9f); Line(M(434,38).L(446,26),muted,1.9f);
             SceneArt(g,prefs,pose,bounce,angle,landscape);
             ModeRow();
-            Header("配色",24,351); Header("大小",288,351);
-            for(int k=0;k<3;k++) {
-                bool chosen=prefs.Coat==k;
-                Tile(Coat+k,chosen);
-                int x=Area(Coat+k).X;
-                new WhalePet(g,k).IconFace(x+20,397,.34f);
-                Text(WhalePet.Coats[k],x+39,394,13,chosen?accent:dark,chosen);
-                chosen=prefs.Size==k;
-                Tile(Size+k,chosen); Text(Preferences.Sizes[k],Area(Size+k).X+27,394,14,chosen?accent:dark,chosen,1);
+            Header("桌宠大小",24,351);
+            var pet=new WhalePet(g);
+            for(int k=0;k<Preferences.Sizes.Length;k++) {
+                bool chosen=prefs.Size==k;
+                Rectangle r=Area(Size+k);
+                Tile(Size+k,chosen);
+                pet.IconFace(r.X+49,r.Y+24,.24f+.08f*k);
+                Text(Preferences.Sizes[k],r.X+90,r.Y+21.5f,14,chosen?accent:dark,chosen,1);
             }
             Header("拖动道具",24,440);
             Text("按住左键拖动，松手抛出",456,441,12,muted,false,2);

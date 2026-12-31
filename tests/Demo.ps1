@@ -10,9 +10,9 @@ if (!(Test-Path -LiteralPath $compiler)) {
 
 Push-Location $root
 try {
-    [void](New-Item -ItemType Directory -Path 'build\demo','build\turn','docs' -Force)
+    [void](New-Item -ItemType Directory -Path 'build\demo','build\turn','build\spin','docs' -Force)
     & $compiler /nologo /langversion:5 /codepage:65001 /optimize /r:System.Drawing.dll `
-        /out:build\Demo.exe src\Ink.cs src\Face.cs src\WhalePet.cs src\ToyArt.cs `
+        /out:build\Demo.exe /resource:model\whale.png,DScursor.whale.png src\Model.cs src\Skirt.cs src\Views.cs src\TurningOrnaments.cs src\HeadVolume.cs src\ArmOcclusion.cs src\Ink.cs src\Face.cs src\WhalePet.cs src\ToyArt.cs `
         src\Seaside.cs src\Pose.cs src\Motion.cs src\Gestures.cs src\Abacus.cs src\Turn.cs src\Swim.cs tests\Demo.cs
     if ($LASTEXITCODE) { throw 'Demo build failed.' }
     # Keep one palette throughout the loop so the background stays still.
@@ -22,8 +22,8 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 count, name = int(sys.argv[1]), sys.argv[2]
-turn = name == 'turn'
-source = Path('build') / ('turn' if turn else 'demo')
+turn = name in ('turn', 'spin')
+source = Path('build') / (name if turn else 'demo')
 
 def load(i):
     with Image.open(source / f'{i:03}.png') as frame:
@@ -46,7 +46,7 @@ rgb = palette.getpalette()[:3 * (255 - len(accents))]
 palette.putpalette(rgb + [v for color in accents for v in color.to_bytes(3, 'big')])
 frames = [load(i).quantize(palette=palette, dither=0) for i in range(count)]
 gif = Path('docs') / (name + '.gif')
-delay = 40 if turn else 50
+delay = {'turn': 40, 'spin': 20, 'preview': 50}[name]
 frames[0].save(gif, save_all=True, append_images=frames[1:], loop=0,
                disposal=1, duration=delay, optimize=True)
 with Image.open(gif) as preview:
@@ -57,7 +57,7 @@ with Image.open(gif) as preview:
         preview.seek(i)
         preview.load()
         elapsed += preview.info['duration']
-    assert elapsed == count * delay and elapsed == (5200 if turn else 32100), elapsed
+    assert elapsed == count * delay and elapsed == {'turn': 5200, 'spin': 2000, 'preview': 32100}[name], elapsed
     x0, y0, x1, y1 = ImageChops.difference(start, preview.convert('RGB')).getbbox()
     if turn:
         assert 170 < x0 < x1 < 495 and 4 < y0 < y1 < 255, (x0, y0, x1, y1)
@@ -65,9 +65,9 @@ with Image.open(gif) as preview:
         assert 165 < x0 < x1 < 424 and 4 < y0 < y1 < 255, (x0, y0, x1, y1)
     print(f'{gif}: {preview.n_frames} frames, {elapsed} ms, {gif.stat().st_size} bytes')
 '@
-    foreach ($name in 'turn','preview') {
+    foreach ($name in 'turn','spin','preview') {
         if ($name -eq 'preview' -and $TurnOnly) { continue }
-        $frames = if ($name -eq 'turn') { 'build\turn' } else { 'build\demo' }
+        $frames = if ($name -eq 'preview') { 'build\demo' } else { Join-Path 'build' $name }
         $frameCount = & '.\build\Demo.exe' $frames $name
         if ($LASTEXITCODE) { throw "Rendering $name failed." }
         $encode | python - $frameCount $name

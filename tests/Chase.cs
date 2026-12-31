@@ -26,7 +26,7 @@ namespace DScursor
 
         Chase(Graphics canvas) : base(canvas)
         {
-            fish = new WhalePet(g, 0);
+            fish = new WhalePet(g);
             beach = new Seaside(g);
         }
 

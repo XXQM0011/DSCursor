@@ -58,10 +58,13 @@ namespace DScursor
                             form.DrawToBitmap(b,form.ClientRectangle);
                             b.Save(@"build\checks\form.png",System.Drawing.Imaging.ImageFormat.Png);
                         }
-                        Click(form,PanelArt.Coat+1); Click(form,PanelArt.Size+2);
+                        for(int i=0;i<Preferences.Sizes.Length;i++) {
+                            Click(form,PanelArt.Size+i);
+                            Check(Preferences.Read(data).Size==i,"size selection");
+                        }
                         Click(form,PanelArt.Toy+4); Click(form,PanelArt.Economy);
                         var prefs=Preferences.Read(data);
-                        Check(prefs.Coat==1 && prefs.Size==2 && prefs.Toy==4 && prefs.Economy && !prefs.Laser,"selection");
+                        Check(prefs.Size==2 && prefs.Toy==4 && prefs.Economy && !prefs.Laser,"selection");
                         for(int i=1;i<=Pose.Titles.Length;i++) {
                             Click(form,PanelArt.Scene);
                             Check(Field<int>(form,"preview")==i%Pose.Titles.Length,"preview cycle");

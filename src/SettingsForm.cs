@@ -30,7 +30,6 @@ namespace DScursor
         static readonly int[] TabItems={
             PanelArt.Actions,PanelArt.Close,PanelArt.Scene,
             PanelArt.Mode,PanelArt.Mode+1,PanelArt.Mode+2,
-            PanelArt.Coat,PanelArt.Coat+1,PanelArt.Coat+2,
             PanelArt.Size,PanelArt.Size+1,PanelArt.Size+2,
             PanelArt.Toy,PanelArt.Toy+1,PanelArt.Toy+2,PanelArt.Toy+3,PanelArt.Toy+4,PanelArt.Toy+5,
             PanelArt.Laser,PanelArt.Economy,PanelArt.Pause,PanelArt.Exit
@@ -51,7 +50,7 @@ namespace DScursor
             SetStyle(ControlStyles.ResizeRedraw|ControlStyles.AllPaintingInWmPaint,true);
             for(int i=0;i<Pose.Titles.Length;i++) {
                 int index=i;
-                if(i==4 || i==10 || i==14 || i==21 || i==24) actions.Items.Add(new ToolStripSeparator());
+                if(i==4 || i==10 || i==14 || i==21 || i==24 || i==26) actions.Items.Add(new ToolStripSeparator());
                 var choice=(ToolStripMenuItem)actions.Items.Add(Pose.Titles[i],null,delegate { Play(index); });
                 if(i==16) choice.ShortcutKeyDisplayString="Shift + 右键";
                 if(i==25) choice.ShortcutKeyDisplayString="右键";

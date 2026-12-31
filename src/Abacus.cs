@@ -47,7 +47,7 @@ namespace DScursor
                 float reach=Smooth(phase/.24f)*(1-Smooth((phase-.65f)/.42f));
                 float x=Mix(30,(inner?9.2f:18.4f)+4.7f,reach);
                 float y=Mix(1,4.9f+(up?1:-1)*(3.1f-6.2f*Smooth((phase-.23f)/.35f)),reach);
-                Sleeve(side*21,-12,side*x,y,side*10);
+                Arm(side,side*x,y,side*10);
                 float tap=Smooth((phase-.45f)/.12f)*(1-Smooth((phase-.61f)/.28f));
                 if(tap>.02f) {
                     for(int i=0;i<2;i++) {

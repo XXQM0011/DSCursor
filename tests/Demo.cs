@@ -12,6 +12,7 @@ namespace DScursor
         const int Width = 432, Height = 176, Ticks = 100, FrameStep = Ticks / 20;
         const int Coin = 990, Onigiri = 1175, Gestures = 1355, Plush = 2610, End = 3210;
         const int TurnFrames = 130; // 2.6 s of motion at 50 Hz, replayed at 25 fps.
+        const int SpinFrames = 100; // One complete revolution at half speed.
         const float Size = 1.14f;
         readonly Motion motion = new Motion();
         readonly Rectangle frame = new Rectangle(0, 0, Width, Height);
@@ -20,7 +21,7 @@ namespace DScursor
         int click = -Ticks;
         bool pressed;
 
-        Demo(Graphics canvas) : base(canvas) { fish = new WhalePet(g, 0); }
+        Demo(Graphics canvas) : base(canvas) { fish = new WhalePet(g); }
 
         static float Ease(float time, float start, float duration)
         {
@@ -77,15 +78,15 @@ namespace DScursor
             p.Time = t;
             p.Item = tick < Coin ? 0 : tick < Onigiri ? 4 : tick < Gestures ? 2 : tick < Plush ? 0 : 3;
             p.Curious = Gesture(t, 13.60f, 14.72f);
-            p.Wonder = Gesture(t, 14.68f, 15.55f);
+            p.Wonder = p.Think = Gesture(t, 14.68f, 15.55f);
             p.Pencil = Gesture(t, 15.50f, 16.76f);
             p.Working = Gesture(t, 16.70f, 19.50f);
             p.Counting = Gesture(t, 18.13f, 19.48f);
             p.BusySpin = Gesture(t, 19.52f, 20.80f);
-            p.SpinAngle = (720f * Clamp((t - 19.52f) / 1.28f, 0, 1)) % 360f;
+            p.SpinAngle = (360f * Smooth(Clamp((t - 19.52f) / 1.28f, 0, 1))) % 360f;
             p.Oops = Gesture(t, 20.78f, 22.45f);
             p.Shrug = Gesture(t, 21.60f, 22.45f);
-            p.Puff = Gesture(t, 22.48f, 23.38f);
+            p.Spray = Gesture(t, 22.48f, 23.38f);
             p.Sit = Gesture(t, 16.55f, 19.53f, .26f);
             t -= 3.10f;
             p.Surrender = Gesture(t, 20.28f, 21.18f);
@@ -111,9 +112,9 @@ namespace DScursor
                 tick == 530 && p.Helmet < .8f || tick == 700 && p.Wink < .8f ||
                 tick == 875 && p.Hug < .8f || tick == 1050 && (p.Item != 4 || p.Meal < .9f) ||
                 tick == 1250 && (p.Item != 2 || p.Meal < .9f) || tick == 1400 && p.Curious < .9f ||
-                tick == 1510 && p.Wonder < .9f || tick == 1600 && p.Pencil < .9f ||
+                tick == 1510 && p.Think < .9f || tick == 1600 && p.Pencil < .9f ||
                 tick == 1750 && (p.Working < .9f || p.Sit < .9f) || tick == 1880 && p.Counting < .9f ||
-                tick == 2010 && p.BusySpin < .9f || tick == 2200 && p.Shrug < .9f || tick == 2290 && p.Puff < .9f ||
+                tick == 2010 && p.BusySpin < .9f || tick == 2200 && p.Shrug < .9f || tick == 2290 && p.Spray < .9f ||
                 tick == 2110 && p.Oops < .9f || tick == 2380 && p.Surrender < .9f ||
                 tick == 2470 && p.Peek < .9f || tick == 2560 && p.Shy < .9f ||
                 tick == 2660 && (p.Item != 3 || p.Meal < .9f) || tick == 2740 && p.Yawn < .9f ||
@@ -150,6 +151,13 @@ namespace DScursor
             fish.Draw(p, Width / 2 + (p.PreviewOffset + 17) * 1.35f, 153, 1.27f);
         }
 
+        void DrawSpin(int index)
+        {
+            float cycle = index / (float)SpinFrames;
+            var p = new Pose { Time = Pose.Cycle * cycle / 3.1f, Side = 0, BusySpin = 1, SpinAngle = cycle * 360 };
+            fish.Draw(p, Width / 2, 151, 1.12f);
+        }
+
         public static void Main(string[] args)
         {
             // Supersample the vector paths before GIF quantization. Cache the still scenery.
@@ -171,16 +179,18 @@ namespace DScursor
                 sampling.SetWrapMode(WrapMode.TileFlipXY);
                 var demo = new Demo(canvas);
                 bool turn = args.Length > 1 && args[1] == "turn";
-                int count = turn ? TurnFrames : End / FrameStep;
+                bool spin = args.Length > 1 && args[1] == "spin";
+                int count = spin ? SpinFrames : turn ? TurnFrames : End / FrameStep;
                 int tick = -Ticks;
                 for (int index = 0; index < count; index++) {
-                    if (!turn) {
+                    if (!turn && !spin) {
                         while (tick <= index * FrameStep) demo.Step(tick++);
                     }
                     canvas.ResetTransform();
                     canvas.DrawImageUnscaled(scene, 0, 0);
                     canvas.ScaleTransform(3, 3);
                     if (turn) demo.DrawTurn(index);
+                    else if (spin) demo.DrawSpin(index);
                     else demo.Draw(index * FrameStep);
                     output.DrawImage(source, new Rectangle(0, 0, result.Width, result.Height),
                         0, 0, source.Width, source.Height, GraphicsUnit.Pixel, sampling);
