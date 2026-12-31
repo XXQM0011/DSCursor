@@ -6,6 +6,7 @@ namespace DScursor
 {
     internal sealed partial class WhalePet
     {
+        Pose pose;
         void Locks(float swing,float bend,float drift,float lift,float yaw) {
             // Single set of long locks throughout the turn. Their roots move
             // with the nape, while the tips swing in the direction of travel.
@@ -38,21 +39,103 @@ namespace DScursor
         // The shoulder seams in the front view are at (186,416) and (330,416).
         // Store them once in device space. Hands may be drawn inside a rotating
         // bowl or a scaled abacus, but both sleeves stay attached to the bodice.
-        readonly PointF[] shoulders=new PointF[2], joint=new PointF[1];
+        readonly PointF[] shoulders=new PointF[2], elbows=new PointF[2], joint=new PointF[1], elbowPoint=new PointF[1];
         void BindShoulders(float yaw) {
-            float span=11.15f*Cos(yaw*Math.PI*.5);
+            float c=Cos(yaw*Math.PI*.5),span=11.15f*c,across=Math.Abs(c);
             shoulders[0]=new PointF(-span,-43.1f);
             shoulders[1]=new PointF(span,-43.1f);
+            // Each sleeve bends at an elbow that rests slightly outside and
+            // below the shoulder. In profile the elbow drops straight down.
+            float flare=7.1f*c,drop=6.3f+1.4f*(1-across);
+            elbows[0]=new PointF(-span-flare,-43.1f+drop);
+            elbows[1]=new PointF(span+flare,-43.1f+drop);
             g.TransformPoints(CoordinateSpace.Device,CoordinateSpace.World,shoulders);
+            g.TransformPoints(CoordinateSpace.Device,CoordinateSpace.World,elbows);
         }
         void Arm(int side,float tx,float ty,float elbow) {
-            joint[0]=shoulders[side<0?0:1];
+            int index=side<0?0:1;
+            joint[0]=shoulders[index]; elbowPoint[0]=elbows[index];
             g.TransformPoints(CoordinateSpace.World,CoordinateSpace.Device,joint);
-            float ax=joint[0].X,ay=joint[0].Y;
-            float bend=Smooth((ay+8-ty)/16);
-            float mx=Mix((ax+tx)/2+elbow*.45f,ax+elbow*1.12f,bend);
-            float my=(ay+ty)/2+Mix(1.4f,6.4f,bend);
-            Sleeve(ax,ay,mx,my,tx,ty,side);
+            g.TransformPoints(CoordinateSpace.World,CoordinateSpace.Device,elbowPoint);
+            float ax=joint[0].X,ay=joint[0].Y,ex=elbowPoint[0].X,ey=elbowPoint[0].Y;
+            // Ease each hand toward the gesture target with a critically damped
+            // spring. Repeated calls inside one frame (a waving wrist that is
+            // split into layers) share the same eased position.
+            if(pose!=null) {
+                int k=side<0?0:1;
+                float dt=pose.Time-pose.ArmTime[k];
+                if(!pose.ArmSet[k] || dt<0) {
+                    pose.ArmX[k]=tx;pose.ArmY[k]=ty;pose.ArmVX[k]=0;pose.ArmVY[k]=0;
+                } else if(dt>0) {
+                    const float w=40f,maxSpeed=300f;
+                    float e=(float)Math.Exp(-w*dt),oldX=pose.ArmX[k],oldY=pose.ArmY[k];
+                    float ox=oldX-tx,oy=oldY-ty;
+                    float cx=pose.ArmVX[k]+w*ox,cy=pose.ArmVY[k]+w*oy;
+                    float nx=tx+(ox+cx*dt)*e,ny=ty+(oy+cy*dt)*e;
+                    float vx=(pose.ArmVX[k]-w*cx*dt)*e,vy=(pose.ArmVY[k]-w*cy*dt)*e;
+                    float move=(float)Math.Sqrt((nx-oldX)*(nx-oldX)+(ny-oldY)*(ny-oldY)),limit=maxSpeed*dt;
+                    if(move>limit && move>0) {
+                        // Long reach-overs are capped so a whole-arm swing stays readable.
+                        float f=limit/move;
+                        nx=oldX+(nx-oldX)*f;ny=oldY+(ny-oldY)*f;vx=(nx-oldX)/dt;vy=(ny-oldY)/dt;
+                    }
+                    pose.ArmX[k]=nx;pose.ArmY[k]=ny;pose.ArmVX[k]=vx;pose.ArmVY[k]=vy;
+                }
+                pose.ArmTime[k]=pose.Time;pose.ArmSet[k]=true;
+                tx=pose.ArmX[k];ty=pose.ArmY[k];
+            }
+            // Raised poses flare the elbow a little more; relaxed poses let it rest.
+            float flare=(elbow-side*5.5f)*side*.32f;
+            ex+=(ex-ax)*flare/Math.Max(1f,(float)Math.Sqrt((ex-ax)*(ex-ax)+(ey-ay)*(ey-ay)));
+            float dx=tx-ex,dy=ty-ey,len=(float)Math.Sqrt(dx*dx+dy*dy);
+            if(len<.01f) { dx=tx-ax; dy=ty-ay; len=(float)Math.Sqrt(dx*dx+dy*dy); if(len<.01f) len=1; }
+            float ux=dx/len,uy=dy/len;
+            float wx=tx-3.65f*ux,wy=ty-3.65f*uy;
+            float angle=(float)(Math.Atan2(dy,dx)*180/Math.PI)-90;
+            BentSleeve(ax,ay,ex,ey,wx,wy);
+            PartAt(Model.cuff,tx,ty,angle,side,1);
+        }
+        // A sleeve leaves the shoulder toward the elbow and arrives at the cuff
+        // along the forearm. The curve rounds the elbow, and the cloth tapers
+        // from the shoulder to the wrist instead of keeping one tube width.
+        void BentSleeve(float ax,float ay,float ex,float ey,float wx,float wy) {
+            const float rs=4.75f,rw=3.95f,rim=.62f;
+            const int n=18;
+            float c1x=ax+(ex-ax)*.55f,c1y=ay+(ey-ay)*.55f;
+            float c2x=wx+(ex-wx)*.55f,c2y=wy+(ey-wy)*.55f;
+            PointF[] left=new PointF[n+1],right=new PointF[n+1],innerL=new PointF[n+1],innerR=new PointF[n+1];
+            float endRadius=rw;
+            for(int i=0;i<=n;i++) {
+                float t=i/(float)n,u=1-t;
+                float x=u*u*u*ax+3*u*u*t*c1x+3*u*t*t*c2x+t*t*t*wx;
+                float y=u*u*u*ay+3*u*u*t*c1y+3*u*t*t*c2y+t*t*t*wy;
+                float dx=3*u*u*(c1x-ax)+6*u*t*(c2x-c1x)+3*t*t*(wx-c2x);
+                float dy=3*u*u*(c1y-ay)+6*u*t*(c2y-c1y)+3*t*t*(wy-c2y);
+                float len=(float)Math.Sqrt(dx*dx+dy*dy);
+                if(len<.0001f) { dx=1;dy=0;len=1; }
+                float nx=-dy/len,ny=dx/len;
+                float r=rs+(rw-rs)*t+.22f*Sin(t*Math.PI),ri=r-rim;
+                left[i]=new PointF(x+nx*r,y+ny*r); right[i]=new PointF(x-nx*r,y-ny*r);
+                innerL[i]=new PointF(x+nx*ri,y+ny*ri); innerR[i]=new PointF(x-nx*ri,y-ny*ri);
+                if(i==n) endRadius=r;
+            }
+            var behind=g.Save(); ExcludeHead();
+            FillRibbon(left,right,outline,ax,ay,rs,wx,wy,endRadius);
+            FillRibbon(innerL,innerR,dress,ax,ay,rs-rim,wx,wy,endRadius-rim);
+            Line(M(ax-1,ay).C(c1x-1,c1y,c2x-1,c2y,wx-1,wy),A(125,0x424980),3.3f);
+            g.Restore(behind);
+        }
+        void FillRibbon(PointF[] left,PointF[] right,Color color,float ax,float ay,float r0,float wx,float wy,float rw) {
+            int n=left.Length-1;
+            PointF[] outline=new PointF[n*2+2];
+            for(int i=0;i<=n;i++) { outline[i]=left[i]; outline[n*2+1-i]=right[i]; }
+            using(var path=new GraphicsPath()) using(var brush=new SolidBrush(Visible(color))) {
+                path.FillMode=FillMode.Winding;
+                path.AddPolygon(outline);
+                g.FillPath(brush,path);
+                g.FillEllipse(brush,ax-r0,ay-r0,r0*2,r0*2);
+                g.FillEllipse(brush,wx-rw,wy-rw,rw*2,rw*2);
+            }
         }
         void Sleeve(float ax,float ay,float mid,float my,float tx,float ty,int side) {
             float angle=(float)(Math.Atan2(ty-my,tx-mid)*180/Math.PI)-90;
@@ -226,6 +309,7 @@ namespace DScursor
             }
         }
         public void Draw(Pose p,float x,float y,float scale) {
+            pose=p;
             ReleaseHeadCover();
             var root=g.Save();g.TranslateTransform(x,y);g.ScaleTransform(scale,scale);BeginModel();
             float t=p.Time,sway=Sin(3.1f*t),run=p.Run,dir=p.HeadSide,sit=p.Sit,lie=p.Lie,grip=p.Grip;
@@ -365,8 +449,11 @@ namespace DScursor
             if(spinning) { /* arms sweep with the shoulders */ }
             else if(resting) Pillow(lie,t);
             else if(grip>.16f) {
-                float extend=Smooth((grip-.16f)/.84f),reach=hand*27;
-                for(int i=-1;i<=1;i+=2) Arm(i,Mix(i*20,reach+i*9,extend),-19-4*i*hand*extend,i*5);
+                // Keep both hands within a chibi arm's natural reach toward the
+                // dragged toy: the near sleeve stretches toward it, the far one
+                // bends across the tummy instead of spanning the whole dress.
+                float extend=Smooth((grip-.16f)/.84f),reach=hand*19;
+                for(int i=-1;i<=1;i+=2) Arm(i,Mix(i*20,reach+i*13,extend),-19-(5+3*i*hand)*extend,i*5);
             } else if(p.Shrug>.25f) Shrug(p.Shrug,t);
             else if(p.Oops>.12f) Oops(p.Oops,t);
             else if(p.Spray>.15f) WhaleSpray(p.Spray,t);

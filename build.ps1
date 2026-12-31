@@ -36,6 +36,10 @@ try {
         if ($LASTEXITCODE) { throw 'Rig test compile failed' }
         & '.\build\RigTest.exe'
         if ($LASTEXITCODE) { throw 'Rig test failed' }
+        & $compiler @common /out:build\ArmTest.exe /main:DScursor.ArmTest src\*.cs tests\ArmTest.cs
+        if ($LASTEXITCODE) { throw 'Arm test compile failed' }
+        & '.\build\ArmTest.exe'
+        if ($LASTEXITCODE) { throw 'Arm test failed' }
         & $compiler @common /out:build\SprayTest.exe /main:DScursor.SprayTest src\*.cs tests\SprayTest.cs
         if ($LASTEXITCODE) { throw 'Spray test compile failed' }
         & '.\build\SprayTest.exe'
